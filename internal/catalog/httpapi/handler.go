@@ -3,7 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"shop/internal/catalog"
 	"time"
@@ -42,7 +42,7 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		log.Println("get product by id:", err)                                   // подробности только в лог
+		slog.Error("get product by id", "error", err)                   // подробности только в лог
 		http.Error(w, "internal error", http.StatusInternalServerError) // 500
 		return
 	}

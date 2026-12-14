@@ -3,22 +3,30 @@ package main
 import (
 	"context"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"shop/internal/catalog"
 	"shop/internal/catalog/httpapi"
 	"shop/internal/catalog/postgres"
+	"shop/internal/platform/config"
+	"shop/internal/platform/middleware"
+
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/joho/godotenv"
 )
 
 func main() {
-	godotenv.Load()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal("load config: ", err)
+	}
 
 	var ctx context.Context = context.Background()
 
 	// open connection
-	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	pool, err := pgxpool.New(ctx, cfg.DatabaseUrl)
 	if err != nil {
 		log.Fatal("create pool: ", err)
 	}
@@ -41,5 +49,5 @@ func main() {
 	handler := httpapi.NewHandler(service)
 	mux.HandleFunc("GET /products/{id}", handler.GetByID)
 
-	log.Fatal(http.ListenAndServe("localhost:8080", mux))
+	log.Fatal(http.ListenAndServe(cfg.APIUrl, middleware.Logging(mux)))
 }
